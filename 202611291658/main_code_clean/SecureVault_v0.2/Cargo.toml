@@ -1,0 +1,33 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/svlt-core",
+  "crates/svlt-crypto",
+  "crates/svlt-format",
+  "crates/svlt-archive",
+  "crates/svlt-vault",
+  "crates/svlt-vfs",
+  "crates/svlt-platform",
+  "apps/cli",
+]
+default-members = ["apps/cli"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.82"
+
+[workspace.dependencies]
+thiserror = "2"
+clap = { version = "4", features = ["derive"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+aes-gcm = "0.10"
+argon2 = "0.5"
+hkdf = "0.12"
+sha2 = "0.10"
+rand = "0.8"
+zeroize = { version = "1", features = ["derive"] }
+tempfile = "3"
+rpassword = "7"

@@ -1,0 +1,21 @@
+[package]
+name = "svlt-gui"
+version = "0.5.0"
+description = "SecureVault desktop interface"
+authors = ["SecureVault Contributors"]
+edition = "2021"
+
+[workspace]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+zeroize = "1"
+svlt-core = { path = "../../../crates/svlt-core" }
+svlt-archive = { path = "../../../crates/svlt-archive" }
+svlt-vault = { path = "../../../crates/svlt-vault" }
+tempfile = "3"

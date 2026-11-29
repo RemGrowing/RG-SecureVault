@@ -1,0 +1,473 @@
+use clap::{Parser, Subcommand};
+use std::{
+    fs::File,
+    io::Read,
+    path::PathBuf,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
+};
+use tracing_subscriber::EnvFilter;
+use zeroize::Zeroizing;
+
+#[derive(Debug, Parser)]
+#[command(name = "svlt", version, about = "SecureVault command-line interface")]
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Debug, Subcommand)]
+enum Command {
+    /// Show application and container format versions.
+    Version,
+    /// Show implemented and planned feature information.
+    Info,
+    /// Parse the public container header only; does not authenticate or decrypt.
+    Inspect { file: PathBuf },
+    /// Encrypt a single file into a new .svlt container.
+    Encrypt { input: PathBuf, output: PathBuf },
+    /// Decrypt a single-file .svlt container into a new file.
+    Decrypt { input: PathBuf, output: PathBuf },
+    /// Authenticate every record without writing plaintext to disk.
+    Verify { file: PathBuf },
+    /// Encrypted archive operations.
+    Archive {
+        #[command(subcommand)]
+        command: ArchiveCommand,
+    },
+    /// Snapshot-based encrypted Vault storage operations.
+    Vault {
+        #[command(subcommand)]
+        command: VaultCommand,
+    },
+    /// Operations that apply to encrypted containers.
+    Container {
+        #[command(subcommand)]
+        command: ContainerCommand,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+enum VaultCommand {
+    /// Create an encrypted Vault container.
+    Create {
+        container: PathBuf,
+        #[arg(long, value_parser = ["fixed", "dynamic"])]
+        mode: String,
+        #[arg(long)]
+        capacity: Option<u64>,
+        #[arg(long)]
+        maximum: Option<u64>,
+    },
+    /// Display Vault usage and capacity.
+    Status { container: PathBuf },
+    /// Authenticate and check a Vault snapshot.
+    Check { container: PathBuf },
+    /// Increase the logical capacity of a fixed-capacity Vault.
+    Resize { container: PathBuf, capacity: u64 },
+    /// List entries in the Vault root or a directory.
+    List { container: PathBuf, path: Option<PathBuf> },
+    /// Create an empty file inside the Vault.
+    CreateFile { container: PathBuf, path: PathBuf },
+    /// Create a directory inside the Vault.
+    Mkdir { container: PathBuf, path: PathBuf },
+    /// Copy a host file into the Vault and commit the new snapshot.
+    Put { container: PathBuf, source: PathBuf, destination: PathBuf },
+    /// Copy a file from the Vault to a new host file.
+    Get { container: PathBuf, source: PathBuf, destination: PathBuf },
+    /// Delete a file inside the Vault.
+    RemoveFile { container: PathBuf, path: PathBuf },
+    /// Delete an empty directory inside the Vault.
+    RemoveDir { container: PathBuf, path: PathBuf },
+    /// Rename or move a Vault entry.
+    Rename { container: PathBuf, from: PathBuf, to: PathBuf },
+    /// Rebuild the encrypted snapshot and remove obsolete snapshot records.
+    Optimize { container: PathBuf },
+    /// Change the password by committing a new snapshot under a new password.
+    ChangePassword { container: PathBuf },
+    /// Change the maximum size of a dynamic Vault.
+    SetMaximum {
+        container: PathBuf,
+        #[arg(long, conflicts_with = "unlimited")]
+        maximum: Option<u64>,
+        #[arg(long)]
+        unlimited: bool,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+enum ContainerCommand {
+    /// Re-encrypt an existing container into a new output file with a new password.
+    /// The source is retained; output must be a new path.
+    ChangePassword { input: PathBuf, output: PathBuf },
+}
+
+#[derive(Debug, Subcommand)]
+enum ArchiveCommand {
+    /// Create one encrypted archive from one or more files/directories.
+    Create {
+        #[arg(short, long)]
+        output: PathBuf,
+        #[arg(long, default_value_t = 3)]
+        compression_level: i32,
+        #[arg(required = true)]
+        inputs: Vec<PathBuf>,
+    },
+    /// List files and directories in an encrypted archive.
+    List { archive: PathBuf },
+    /// Verify container authentication and the complete archive payload.
+    Verify { archive: PathBuf },
+    /// Extract one file by its encrypted archive-relative path.
+    ExtractFile {
+        archive: PathBuf,
+        entry_path: String,
+        destination: PathBuf,
+    },
+    /// Extract an archive into a new directory; existing destinations are rejected.
+    Extract {
+        archive: PathBuf,
+        destination: PathBuf,
+    },
+}
+
+fn main() {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("warn")),
+        )
+        .with_target(false)
+        .init();
+
+    if let Err(err) = run(Cli::parse()) {
+        eprintln!("error: {err}");
+        std::process::exit(2);
+    }
+}
+
+fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
+    match cli.command {
+        Command::Version => {
+            let info = svlt_core::build_info();
+            println!("{} {}", info.name, info.version);
+            println!("container format: {}", info.format_version);
+        }
+        Command::Info => {
+            let info = svlt_core::build_info();
+            println!("{} {}", info.name, info.version);
+            println!("OS: {}", std::env::consts::OS);
+            println!("Architecture: {}", std::env::consts::ARCH);
+            println!("Format: .svlt v{}", info.format_version);
+            println!("Encryption: AES-256-GCM");
+            println!("Password KDF: Argon2id");
+            println!("Key derivation: HKDF-SHA-256");
+            println!("Authenticated chunk streaming: implemented");
+            println!("Full-container verification without plaintext output: implemented");
+            println!("Encrypted archive create/list/verify/extract-file/extract: implemented");
+            println!("Vault snapshot storage API: implemented");
+            println!("GUI: initial Tauri development shell implemented; not production-complete");
+            println!("OS virtual drive mounting: not implemented");
+            println!("Serpent / Twofish / Camellia / cipher cascade: disabled");
+        }
+        Command::Inspect { file } => {
+            let mut f = File::open(&file)?;
+            let mut header = [0u8; svlt_format::HEADER_LEN];
+            f.read_exact(&mut header)?;
+            let parsed = svlt_core::inspect_header(&header)?;
+            let metadata = std::fs::metadata(&file)?;
+            println!("File: {}", file.display());
+            println!("File size: {} bytes", metadata.len());
+            println!("Container ID: {}", hex(&parsed.container_id));
+            println!("Format version: {}", svlt_format::FORMAT_VERSION);
+            println!("Cipher suite: {:?}", parsed.cipher_suite);
+            println!("KDF: {:?}", parsed.kdf);
+            println!(
+                "Argon2id: memory={} KiB, iterations={}, parallelism={}",
+                parsed.argon2_memory_kib, parsed.argon2_iterations, parsed.argon2_parallelism
+            );
+            println!("Chunk size: {} bytes", parsed.chunk_size);
+            println!("Structural status: fixed header parsed successfully");
+            println!("WARNING: header parsing only; records, authentication tags, and file integrity are not verified.");
+        }
+        Command::Encrypt { input, output } => {
+            let password = prompt_new_password("Encryption password: ")?;
+            svlt_core::encrypt_file(&input, &output, password.as_bytes())?;
+            println!("Encrypted successfully: {}", output.display());
+        }
+        Command::Decrypt { input, output } => {
+            let cancelled = Arc::new(AtomicBool::new(false));
+            let signal_flag = Arc::clone(&cancelled);
+            ctrlc::set_handler(move || {
+                signal_flag.store(true, Ordering::SeqCst);
+            })?;
+            let password = Zeroizing::new(rpassword::prompt_password("Decryption password: ")?);
+            svlt_core::decrypt_file_with_cancel(
+                &input,
+                &output,
+                password.as_bytes(),
+                || cancelled.load(Ordering::SeqCst),
+            )?;
+            println!("Decrypted successfully: {}", output.display());
+        }
+        Command::Verify { file } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Verification password: ")?);
+            svlt_core::verify_file(&file, password.as_bytes())?;
+            println!("Verification successful: all records and authentication tags are valid.");
+            println!("No plaintext file was created.");
+        }
+        Command::Archive { command } => run_archive(command)?,
+        Command::Vault { command } => run_vault(command)?,
+        Command::Container { command } => run_container(command)?,
+    }
+    Ok(())
+}
+
+fn run_archive(command: ArchiveCommand) -> Result<(), Box<dyn std::error::Error>> {
+    match command {
+        ArchiveCommand::Create {
+            output,
+            compression_level,
+            inputs,
+        } => {
+            let password = prompt_new_password("Archive password: ")?;
+            let service = svlt_archive::ArchiveService::with_compression_level(compression_level)?;
+            let report = service.create(&inputs, &output, password.as_bytes())?;
+            println!("Encrypted archive created: {}", output.display());
+            print_report(&report);
+        }
+        ArchiveCommand::List { archive } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Archive password: ")?);
+            let entries = svlt_archive::ArchiveService::new().list(&archive, password.as_bytes())?;
+            for entry in &entries {
+                let marker = match entry.kind {
+                    svlt_archive::ArchiveEntryKind::Directory => "DIR ",
+                    svlt_archive::ArchiveEntryKind::File => "FILE",
+                };
+                println!("{marker} {:>12}  {}", entry.size, entry.path);
+            }
+            println!("{} entries", entries.len());
+        }
+        ArchiveCommand::Verify { archive } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Archive password: ")?);
+            let report = svlt_archive::ArchiveService::new().verify(&archive, password.as_bytes())?;
+            println!("Archive verification successful.");
+            print_report(&report);
+            println!("No plaintext destination was created.");
+        }
+        ArchiveCommand::ExtractFile { archive, entry_path, destination } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Archive password: ")?);
+            let report = svlt_archive::ArchiveService::new().extract_file(
+                &archive,
+                &entry_path,
+                &destination,
+                password.as_bytes(),
+            )?;
+            println!("Archive file extracted: {} -> {}", entry_path, destination.display());
+            print_report(&report);
+        }
+        ArchiveCommand::Extract {
+            archive,
+            destination,
+        } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Archive password: ")?);
+            let report = svlt_archive::ArchiveService::new().extract(
+                &archive,
+                &destination,
+                password.as_bytes(),
+            )?;
+            println!("Archive extracted: {}", destination.display());
+            print_report(&report);
+        }
+    }
+    Ok(())
+}
+
+fn run_vault(command: VaultCommand) -> Result<(), Box<dyn std::error::Error>> {
+    use svlt_vault::{CapacityMode, VaultService};
+
+    match command {
+        VaultCommand::Create { container, mode, capacity, maximum } => {
+            let password = prompt_new_password("Vault password: ")?;
+            let capacity_mode = match mode.as_str() {
+                "fixed" => {
+                    if maximum.is_some() {
+                        return Err("--maximum is only valid with --mode dynamic".into());
+                    }
+                    CapacityMode::Fixed(capacity.ok_or("--capacity is required for fixed mode")?)
+                }
+                "dynamic" => {
+                    if capacity.is_some() {
+                        return Err("--capacity is only valid with --mode fixed".into());
+                    }
+                    CapacityMode::Dynamic { maximum }
+                }
+                _ => return Err("invalid capacity mode".into()),
+            };
+            let vault = VaultService::create(&container, capacity_mode, password.as_bytes())?;
+            vault.unmount()?;
+            println!("Encrypted Vault created: {}", container.display());
+        }
+        VaultCommand::Status { container } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Vault password: ")?);
+            let vault = VaultService::open(&container, password.as_bytes())?;
+            print_vault_status(&vault.status()?);
+        }
+        VaultCommand::Check { container } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Vault password: ")?);
+            let vault = VaultService::open(&container, password.as_bytes())?;
+            let status = vault.status()?;
+            println!("Vault snapshot authenticated and opened successfully.");
+            print_vault_status(&status);
+        }
+        VaultCommand::Resize { container, capacity } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Vault password: ")?);
+            let mut vault = VaultService::open(&container, password.as_bytes())?;
+            vault.resize(capacity)?;
+            vault.unmount()?;
+            println!("Vault capacity updated to {capacity} bytes.");
+        }
+        VaultCommand::List { container, path } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Vault password: ")?);
+            let vault = VaultService::open(&container, password.as_bytes())?;
+            let path = path.unwrap_or_default();
+            for entry in vault.list(&path)? {
+                let marker = if entry.is_directory { "DIR " } else { "FILE" };
+                println!("{marker} {:>12}  {}", entry.size, entry.path);
+            }
+        }
+        VaultCommand::CreateFile { container, path } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Vault password: ")?);
+            let mut vault = VaultService::open(&container, password.as_bytes())?;
+            vault.create_file(&path)?;
+            vault.unmount()?;
+            println!("Created Vault file: {}", path.display());
+        }
+        VaultCommand::Mkdir { container, path } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Vault password: ")?);
+            let mut vault = VaultService::open(&container, password.as_bytes())?;
+            vault.create_dir(&path)?;
+            vault.unmount()?;
+            println!("Created Vault directory: {}", path.display());
+        }
+        VaultCommand::Put { container, source, destination } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Vault password: ")?);
+            let source_file = File::open(&source)?;
+            let mut vault = VaultService::open(&container, password.as_bytes())?;
+            vault.write_file_from(&destination, source_file)?;
+            vault.unmount()?;
+            println!("Copied into Vault: {}", destination.display());
+        }
+        VaultCommand::Get { container, source, destination } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Vault password: ")?);
+            let vault = VaultService::open(&container, password.as_bytes())?;
+            let parent = destination.parent().filter(|path| !path.as_os_str().is_empty()).unwrap_or(std::path::Path::new("."));
+            let mut staged = tempfile::NamedTempFile::new_in(parent)?;
+            vault.read_file_to(&source, staged.as_file_mut())?;
+            staged.as_file().sync_all()?;
+            staged.persist_noclobber(&destination).map_err(|error| error.error)?;
+            println!("Copied from Vault: {}", destination.display());
+        }
+        VaultCommand::RemoveFile { container, path } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Vault password: ")?);
+            let mut vault = VaultService::open(&container, password.as_bytes())?;
+            vault.remove_file(&path)?;
+            vault.unmount()?;
+            println!("Removed Vault file: {}", path.display());
+        }
+        VaultCommand::RemoveDir { container, path } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Vault password: ")?);
+            let mut vault = VaultService::open(&container, password.as_bytes())?;
+            vault.remove_dir(&path)?;
+            vault.unmount()?;
+            println!("Removed Vault directory: {}", path.display());
+        }
+        VaultCommand::Rename { container, from, to } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Vault password: ")?);
+            let mut vault = VaultService::open(&container, password.as_bytes())?;
+            vault.rename(&from, &to)?;
+            vault.unmount()?;
+            println!("Renamed Vault entry: {} -> {}", from.display(), to.display());
+        }
+        VaultCommand::Optimize { container } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Vault password: ")?);
+            let mut vault = VaultService::open(&container, password.as_bytes())?;
+            vault.optimize()?;
+            println!("Vault snapshot optimized.");
+        }
+        VaultCommand::ChangePassword { container } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Current Vault password: ")?);
+            let new_password = prompt_new_password("New Vault password: ")?;
+            let mut vault = VaultService::open(&container, password.as_bytes())?;
+            vault.change_password(new_password.as_bytes())?;
+            println!("Vault password changed. The old password no longer opens this snapshot.");
+        }
+        VaultCommand::SetMaximum { container, maximum, unlimited } => {
+            let password = Zeroizing::new(rpassword::prompt_password("Vault password: ")?);
+            let mut vault = VaultService::open(&container, password.as_bytes())?;
+            if !unlimited && maximum.is_none() {
+                return Err("specify --maximum <BYTES> or --unlimited".into());
+            }
+            vault.set_dynamic_maximum(if unlimited { None } else { maximum })?;
+            vault.unmount()?;
+            println!("Dynamic Vault maximum updated.");
+        }
+    }
+    Ok(())
+}
+
+fn run_container(command: ContainerCommand) -> Result<(), Box<dyn std::error::Error>> {
+    match command {
+        ContainerCommand::ChangePassword { input, output } => {
+            let old_password = Zeroizing::new(rpassword::prompt_password("Current password: ")?);
+            let new_password = prompt_new_password("New password: ")?;
+            svlt_core::change_password_file(
+                &input,
+                &output,
+                old_password.as_bytes(),
+                new_password.as_bytes(),
+            )?;
+            println!("Re-encrypted container created: {}", output.display());
+            println!("The original container was retained. Verify the new file before removing the original.");
+        }
+    }
+    Ok(())
+}
+
+fn print_vault_status(status: &svlt_vault::VaultStatus) {
+    println!("Mode: {:?}", status.mode);
+    println!("Used bytes: {}", status.used_bytes);
+    match status.capacity_limit {
+        Some(limit) => println!("Capacity limit: {limit}"),
+        None => println!("Capacity limit: unlimited (subject to host/storage limits)"),
+    }
+    println!("Uncommitted changes: {}", status.dirty);
+}
+
+fn prompt_new_password(prompt: &str) -> Result<Zeroizing<String>, Box<dyn std::error::Error>> {
+    let password = Zeroizing::new(rpassword::prompt_password(prompt)?);
+    let confirmation = Zeroizing::new(rpassword::prompt_password("Confirm password: ")?);
+    if password.is_empty() {
+        return Err("password must not be empty".into());
+    }
+    if password.as_str() != confirmation.as_str() {
+        return Err("passwords do not match".into());
+    }
+    Ok(password)
+}
+
+fn print_report(report: &svlt_archive::ArchiveReport) {
+    println!("Entries: {}", report.entries);
+    println!("Uncompressed bytes: {}", report.uncompressed_bytes);
+    println!("Encrypted bytes: {}", report.encrypted_bytes);
+}
+
+fn hex(bytes: &[u8]) -> String {
+    const DIGITS: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        out.push(DIGITS[(b >> 4) as usize] as char);
+        out.push(DIGITS[(b & 0x0f) as usize] as char);
+    }
+    out
+}

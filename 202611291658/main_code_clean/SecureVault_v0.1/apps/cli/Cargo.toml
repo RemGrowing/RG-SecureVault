@@ -1,0 +1,17 @@
+[package]
+name = "svlt-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "svlt"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+svlt-core = { path = "../../crates/svlt-core" }
+svlt-format = { path = "../../crates/svlt-format" }
