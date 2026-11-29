@@ -1,0 +1,11 @@
+[package]
+name = "svlt-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+svlt-format = { path = "../svlt-format" }
+svlt-crypto = { path = "../svlt-crypto" }
+thiserror.workspace = true

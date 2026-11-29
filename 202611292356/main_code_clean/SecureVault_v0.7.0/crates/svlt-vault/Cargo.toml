@@ -1,0 +1,19 @@
+[package]
+name = "svlt-vault"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rand.workspace = true
+tempfile.workspace = true
+fs2.workspace = true
+zeroize.workspace = true
+svlt-archive = { path = "../svlt-archive" }
+svlt-crypto = { path = "../svlt-crypto" }
+svlt-format = { path = "../svlt-format" }
+sha2.workspace = true

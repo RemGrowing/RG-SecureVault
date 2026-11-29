@@ -1,0 +1,43 @@
+[package]
+name = "svlt-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+svlt-format = { path = "../crates/svlt-format" }
+svlt-vfs = { path = "../crates/svlt-vfs" }
+svlt-archive = { path = "../crates/svlt-archive" }
+svlt-vault = { path = "../crates/svlt-vault" }
+
+[[bin]]
+name = "format_header"
+path = "fuzz_targets/format_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "virtual_path"
+path = "fuzz_targets/virtual_path.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "archive_path"
+path = "fuzz_targets/archive_path.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "vault_manifest"
+path = "fuzz_targets/vault_manifest.rs"
+test = false
+doc = false
+bench = false

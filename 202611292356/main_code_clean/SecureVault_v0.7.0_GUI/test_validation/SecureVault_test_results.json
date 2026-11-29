@@ -1,0 +1,269 @@
+{
+    "schema_version":  1,
+    "application":  "SecureVault",
+    "application_version":  "0.7.0",
+    "container_format_versions":  [
+                                      2,
+                                      3
+                                  ],
+    "run_id":  "29321d3f73b64c888b9a8b86138a203e",
+    "started_at":  "2026-11-29T20:34:00.1471610+09:00",
+    "completed_at":  "2026-11-29T20:36:10.6067155+09:00",
+    "host":  {
+                 "os":  "Microsoft Windows 10.0.26300 ",
+                 "architecture":  "X64",
+                 "powershell":  "5.1.26100.10068",
+                 "powershell_edition":  "Desktop",
+                 "rustc":  "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+                 "cargo":  "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+                 "node":  "v26.13.1",
+                 "npm":  "11.20.0"
+             },
+    "summary":  {
+                    "total":  17,
+                    "passed":  11,
+                    "failed":  0,
+                    "blocked":  6,
+                    "overall":  "BLOCKED"
+                },
+    "results":  [
+                    {
+                        "id":  "RUST-FMT-001",
+                        "category":  "format",
+                        "name":  "Rust formatting",
+                        "command":  "cargo fmt --all -- --check",
+                        "status":  "PASS",
+                        "exit_code":  0,
+                        "duration_seconds":  0.398,
+                        "stdout":  "",
+                        "stderr":  "",
+                        "artifacts":  [
+
+                                      ]
+                    },
+                    {
+                        "id":  "RUST-CHECK-001",
+                        "category":  "build",
+                        "name":  "Workspace check",
+                        "command":  "cargo check --workspace --all-targets",
+                        "status":  "PASS",
+                        "exit_code":  0,
+                        "duration_seconds":  0.617,
+                        "stdout":  "",
+                        "stderr":  "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.52s\n",
+                        "artifacts":  [
+
+                                      ]
+                    },
+                    {
+                        "id":  "RUST-TEST-001",
+                        "category":  "test",
+                        "name":  "Workspace unit and integration tests",
+                        "command":  "cargo test --workspace",
+                        "status":  "PASS",
+                        "exit_code":  0,
+                        "duration_seconds":  117.813,
+                        "stdout":  "\nrunning 2 tests\ntest streaming_tests::visitor_receives_bounded_file_streams ... ok\ntest streaming_tests::archive_stream_round_trip_without_payload_staging ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.54s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 7 tests\ntest tests::file_round_trip_and_no_overwrite ... ok\ntest tests::failed_decryption_does_not_publish_output ... ok\ntest tests::cancelled_decryption_removes_staging_file_and_does_not_publish_output ... ok\ntest tests::verify_checks_complete_container_without_output ... ok\ntest tests::multi_megabyte_file_round_trip ... ok\ntest tests::change_password_migrates_v2_to_v3_and_rejects_old_password ... ok\ntest tests::add_password_slot_migrates_v2_and_preserves_the_old_password ... ok\n\ntest result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.27s\n\n\nrunning 15 tests\ntest tests::rejects_empty_password ... ok\ntest v3::tests::v3_cascade4_is_disabled_until_its_key_sizes_are_reviewed ... ok\ntest tests::encrypt_decrypt_round_trip ... ok\ntest tests::handles_empty_input ... ok\ntest tests::detects_header_tampering ... ok\ntest tests::detects_ciphertext_tampering ... ok\ntest tests::handles_multiple_chunks ... ok\ntest tests::rejects_wrong_password ... ok\ntest tests::rejects_truncated_terminal_record ... ok\ntest tests::handles_short_reads_and_interrupted_reads ... ok\ntest tests::rejects_trailing_data ... ok\ntest v3::tests::v3_rejects_wrong_password ... ok\ntest v3::tests::v3_aes_round_trip_and_password_slot_add_remove ... ok\ntest tests::decrypt_stream_can_be_cancelled_between_records ... ok\ntest tests::round_trips_chunk_boundary_sizes ... ok\n\ntest result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 48.27s\n\n\nrunning 10 tests\ntest tests::header_round_trip ... ok\ntest tests::rejects_bad_magic ... ok\ntest tests::rejects_invalid_chunk_size ... ok\ntest tests::rejects_nonzero_reserved ... ok\ntest tests::rejects_truncated_header ... ok\ntest tests::rejects_undefined_flags ... ok\ntest v3_tests::content_aad_is_stable_when_password_slot_changes ... ok\ntest v3_tests::rejects_duplicate_key_slots ... ok\ntest v3_tests::supports_four_key_slots ... ok\ntest v3_tests::v3_header_round_trip ... ok\n\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 4 tests\ntest tests::committed_journal_recovers_when_manifest_checkpoint_is_stale ... ok\ntest tests::write_at_and_truncate_do_not_create_plaintext_files ... ok\ntest tests::encrypted_object_store_round_trip_and_random_access ... ok\ntest tests::migrates_v05_snapshot_streaming_and_retains_source ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 35.37s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+                        "stderr":  "   Compiling svlt-cli v0.7.0 (\u003cPROJECT_ROOT\u003e\\apps\\cli)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.04s\n     Running unittests src\\lib.rs (target\\debug\\build\\svlt-archive/940ab8cd552d0a04\\out\\svlt_archive-940ab8cd552d0a04.exe)\n     Running unittests src\\main.rs (target\\debug\\build\\svlt-cli/cdbd6a7a79ba2659\\out\\svlt-cdbd6a7a79ba2659.exe)\n     Running unittests src\\lib.rs (target\\debug\\build\\svlt-core/5c22521da7f7ed38\\out\\svlt_core-5c22521da7f7ed38.exe)\n     Running unittests src\\lib.rs (target\\debug\\build\\svlt-crypto/3d439ca4025a28b8\\out\\svlt_crypto-3d439ca4025a28b8.exe)\n     Running unittests src\\lib.rs (target\\debug\\build\\svlt-format/f29bb41dc583402f\\out\\svlt_format-f29bb41dc583402f.exe)\n     Running unittests src\\lib.rs (target\\debug\\build\\svlt-platform/7ad3f31f1218fb29\\out\\svlt_platform-7ad3f31f1218fb29.exe)\n     Running unittests src\\lib.rs (target\\debug\\build\\svlt-vault/f0b2c1792d259061\\out\\svlt_vault-f0b2c1792d259061.exe)\n     Running unittests src\\lib.rs (target\\debug\\build\\svlt-vfs/fa83958bce37b495\\out\\svlt_vfs-fa83958bce37b495.exe)\n   Doc-tests svlt_archive\n   Doc-tests svlt_core\n   Doc-tests svlt_crypto\n   Doc-tests svlt_format\n   Doc-tests svlt_platform\n   Doc-tests svlt_vault\n   Doc-tests svlt_vfs\n",
+                        "artifacts":  [
+
+                                      ]
+                    },
+                    {
+                        "id":  "RUST-CLIPPY-001",
+                        "category":  "lint",
+                        "name":  "Clippy with warnings denied",
+                        "command":  "cargo clippy --workspace --all-targets --all-features -- -D warnings",
+                        "status":  "PASS",
+                        "exit_code":  0,
+                        "duration_seconds":  0.765,
+                        "stdout":  "",
+                        "stderr":  "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.55s\n",
+                        "artifacts":  [
+
+                                      ]
+                    },
+                    {
+                        "id":  "RUST-RELEASE-001",
+                        "category":  "build",
+                        "name":  "Release workspace build",
+                        "command":  "cargo build --workspace --release",
+                        "status":  "PASS",
+                        "exit_code":  0,
+                        "duration_seconds":  6.251,
+                        "stdout":  "",
+                        "stderr":  "   Compiling svlt-cli v0.7.0 (\u003cPROJECT_ROOT\u003e\\apps\\cli)\n    Finished `release` profile [optimized] target(s) in 6.16s\n",
+                        "artifacts":  [
+
+                                      ]
+                    },
+                    {
+                        "id":  "CLI-VERSION-001",
+                        "category":  "cli",
+                        "name":  "CLI version",
+                        "command":  "C:\\Users\\RemGrowing\\OneDrive\\Desktop\\RemGrowing\\RGPro\\Project\\SecureVault\\SecureVault_v0.7.0_source\\target\\release\\svlt.exe version",
+                        "status":  "PASS",
+                        "exit_code":  0,
+                        "duration_seconds":  0.178,
+                        "stdout":  "SecureVault 0.7.0\ncontainer format: 3\n",
+                        "stderr":  "",
+                        "artifacts":  [
+
+                                      ]
+                    },
+                    {
+                        "id":  "CLI-INFO-001",
+                        "category":  "cli",
+                        "name":  "CLI feature information",
+                        "command":  "C:\\Users\\RemGrowing\\OneDrive\\Desktop\\RemGrowing\\RGPro\\Project\\SecureVault\\SecureVault_v0.7.0_source\\target\\release\\svlt.exe info",
+                        "status":  "PASS",
+                        "exit_code":  0,
+                        "duration_seconds":  0.024,
+                        "stdout":  "SecureVault 0.7.0\nOS: windows\nArchitecture: x86_64\nFormat: .svlt v3\nEncryption: AES-256-GCM (supported), Cascade4 (disabled pending independent review)\nPassword KDF: Argon2id; DEK Key Slots (up to four)\nKey derivation: HKDF-SHA-256\nFormat v2 read compatibility: enabled\nFormat v3: random DEK + password Key Slots\nEncrypted archive create/list/verify/extract: implemented\nVault: encrypted manifest and per-file authenticated blob store\nGUI: Tauri development UI; not production-complete\nOS virtual drive mounting: WinFsp/FUSE adapters are not included in this build\n",
+                        "stderr":  "",
+                        "artifacts":  [
+
+                                      ]
+                    },
+                    {
+                        "id":  "CLI-HELP-001",
+                        "category":  "cli",
+                        "name":  "CLI help",
+                        "command":  "C:\\Users\\RemGrowing\\OneDrive\\Desktop\\RemGrowing\\RGPro\\Project\\SecureVault\\SecureVault_v0.7.0_source\\target\\release\\svlt.exe --help",
+                        "status":  "PASS",
+                        "exit_code":  0,
+                        "duration_seconds":  0.022,
+                        "stdout":  "SecureVault command-line interface\n\nUsage: svlt.exe \u003cCOMMAND\u003e\n\nCommands:\n  version    Show application and container format versions\n  info       Show implemented and planned feature information\n  inspect    Parse the public container header only; does not authenticate or decrypt\n  encrypt    Encrypt a single file into a new Format-v3 .svlt container\n  decrypt    Decrypt a single-file .svlt container into a new file\n  verify     Authenticate every record without writing plaintext to disk\n  archive    Encrypted archive operations\n  vault      Encrypted Vault object-store operations\n  container  Operations that apply to encrypted containers\n  help       Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n",
+                        "stderr":  "",
+                        "artifacts":  [
+
+                                      ]
+                    },
+                    {
+                        "id":  "GUI-NPM-INSTALL-001",
+                        "category":  "gui",
+                        "name":  "Install locked GUI dependencies",
+                        "command":  "npm.cmd install --no-audit --no-fund",
+                        "status":  "PASS",
+                        "exit_code":  0,
+                        "duration_seconds":  1.015,
+                        "stdout":  "\nup to date in 704ms\n",
+                        "stderr":  "npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:\nnpm warn install-scripts   esbuild@0.25.12 (postinstall: node install.js)\nnpm warn install-scripts\nnpm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve \u003cpkg\u003e` to allow.\n",
+                        "artifacts":  [
+
+                                      ]
+                    },
+                    {
+                        "id":  "GUI-FRONTEND-001",
+                        "category":  "gui",
+                        "name":  "TypeScript and Vite frontend build",
+                        "command":  "npm.cmd run build",
+                        "status":  "PASS",
+                        "exit_code":  0,
+                        "duration_seconds":  1.786,
+                        "stdout":  "\n\u003e securevault-gui@0.7.0 build\n\u003e tsc \u0026\u0026 vite build\n\nvite v6.4.6 building for production...\ntransforming...\n✓ 30 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\ndist/assets/index-DNgVoxUd.css    2.90 kB │ gzip:  1.17 kB\ndist/assets/index-BdDDXX7k.js   160.97 kB │ gzip: 50.03 kB\n✓ built in 340ms\n",
+                        "stderr":  "",
+                        "artifacts":  [
+                                          "\u003cPROJECT_ROOT\u003e\\apps\\gui\\dist"
+                                      ]
+                    },
+                    {
+                        "id":  "GUI-TAURI-CHECK-001",
+                        "category":  "gui",
+                        "name":  "Tauri backend compile check",
+                        "command":  "cargo check --manifest-path src-tauri\\Cargo.toml",
+                        "status":  "PASS",
+                        "exit_code":  0,
+                        "duration_seconds":  0.661,
+                        "stdout":  "",
+                        "stderr":  "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.59s\n",
+                        "artifacts":  [
+
+                                      ]
+                    },
+                    {
+                        "id":  "AUDIT-CARGO-001",
+                        "category":  "security-tooling",
+                        "name":  "Cargo dependency vulnerability audit",
+                        "command":  "cargo-audit ",
+                        "status":  "BLOCKED",
+                        "exit_code":  null,
+                        "duration_seconds":  0,
+                        "stdout":  "",
+                        "stderr":  "Optional quality tool \u0027cargo-audit\u0027 is not installed. Install it to execute this check.",
+                        "artifacts":  [
+
+                                      ]
+                    },
+                    {
+                        "id":  "DENY-CARGO-001",
+                        "category":  "dependency-tooling",
+                        "name":  "Cargo license and dependency policy check",
+                        "command":  "cargo-deny check",
+                        "status":  "BLOCKED",
+                        "exit_code":  null,
+                        "duration_seconds":  0,
+                        "stdout":  "",
+                        "stderr":  "Optional quality tool \u0027cargo-deny\u0027 is not installed. Install it to execute this check.",
+                        "artifacts":  [
+
+                                      ]
+                    },
+                    {
+                        "id":  "FUZZ-SMOKE-001",
+                        "category":  "fuzz",
+                        "name":  "Cargo fuzz target listing",
+                        "command":  "cargo-fuzz list",
+                        "status":  "BLOCKED",
+                        "exit_code":  null,
+                        "duration_seconds":  0,
+                        "stdout":  "",
+                        "stderr":  "Optional quality tool \u0027cargo-fuzz\u0027 is not installed. Install it to execute this check.",
+                        "artifacts":  [
+
+                                      ]
+                    },
+                    {
+                        "id":  "PLATFORM-WINFSP-001",
+                        "category":  "platform",
+                        "name":  "Windows native drive mount integration",
+                        "command":  "WinFsp mount integration",
+                        "status":  "BLOCKED",
+                        "exit_code":  null,
+                        "duration_seconds":  0,
+                        "stdout":  "",
+                        "stderr":  "WinFsp adapter is not implemented in this source release; this check cannot pass.",
+                        "artifacts":  [
+
+                                      ]
+                    },
+                    {
+                        "id":  "PLATFORM-FUSE-001",
+                        "category":  "platform",
+                        "name":  "Linux FUSE3 mount integration",
+                        "command":  "FUSE3 mount integration",
+                        "status":  "BLOCKED",
+                        "exit_code":  null,
+                        "duration_seconds":  0,
+                        "stdout":  "",
+                        "stderr":  "FUSE3 adapter is not implemented in this source release; this check cannot pass.",
+                        "artifacts":  [
+
+                                      ]
+                    },
+                    {
+                        "id":  "PLATFORM-MACFUSE-001",
+                        "category":  "platform",
+                        "name":  "macOS macFUSE mount integration",
+                        "command":  "macFUSE mount integration",
+                        "status":  "BLOCKED",
+                        "exit_code":  null,
+                        "duration_seconds":  0,
+                        "stdout":  "",
+                        "stderr":  "macFUSE adapter is not implemented in this source release; this check cannot pass.",
+                        "artifacts":  [
+
+                                      ]
+                    }
+                ]
+}
